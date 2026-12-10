@@ -16,16 +16,16 @@ session = requests_cache.CachedSession(
 
 def fetch_npm_ranking(n: int):
     """Download ranking of top-n npm packages with most downloads from npm, collected over a rolling 30-day-window over the last two months."""
-    # Get latest version number of the download-counts package.
-    res = session.get("https://registry.npmjs.org/download-counts")
+
+    # Get URL of tarball of latest version of the download-counts package.
+    res = session.get("https://registry.npmjs.org/download-counts/latest")
     res.raise_for_status()
-    latest_version = res.json()["dist-tags"]["latest"]
+    download_url = res.json()["dist"]["tarball"]
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         tmp_dir = Path(tmp_dir)
 
         # Download download-counts package archive.
-        download_url = f"http://registry.npmjs.org/download-counts/-/download-counts-{latest_version}.tgz"
         res = session.get(download_url)
         res.raise_for_status()
         archive = tmp_dir / "download-counts.tgz"
