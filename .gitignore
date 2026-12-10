@@ -1,0 +1,14 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# TEMPORARILY ignore uv.lock and pyproject.toml until proxy issue is resolved
+uv.lock
+pyproject.toml
