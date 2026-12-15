@@ -1,9 +1,10 @@
+import sys
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from attestation_analyser.log import setup_logging
+from attestation_analyser.log import log, setup_logging
 from attestation_analyser.model import Ecosystem
 from attestation_analyser.ranking import fetch_ranking_for
 
@@ -17,6 +18,7 @@ def _setup(
     ] = False,
 ):
     setup_logging(verbose)
+    log.debug(f"Context: {sys.argv[1:]}")
 
 
 @app.command()
