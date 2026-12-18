@@ -1,22 +1,18 @@
 import datetime as dt
 
-import requests_cache
 from dateutil.relativedelta import relativedelta
 
 from attestation_analyser.log import log
 from attestation_analyser.model import Ecosystem, Ranking
+from attestation_analyser.net import get_session
 
 CLICKHOUSE_URL = "https://sql-clickhouse.clickhouse.com"
 CLICKHOUSE_QUERY_PARAMS = {"user": "demo", "default_format": "JSON"}
 
-session = requests_cache.CachedSession(
-    allowable_methods=["GET", "POST"], expire_after=dt.timedelta(days=3)
-)
-
 
 def _query(query: str):
     """Fetch result set or raise on error."""
-    res = session.post(CLICKHOUSE_URL, params=CLICKHOUSE_QUERY_PARAMS, data=query)
+    res = get_session().post(CLICKHOUSE_URL, params=CLICKHOUSE_QUERY_PARAMS, data=query)
     res.raise_for_status()
     # TODO: Make error handling more graceful
     log.debug(f'Fetched clickhouse query "{query}" (cached={res.from_cache})')

@@ -5,17 +5,14 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-import requests_cache
-
 from attestation_analyser.model import Ecosystem, Ranking
-
-session = requests_cache.CachedSession(
-    allowable_methods=["GET"], expire_after=datetime.timedelta(days=3)
-)
+from attestation_analyser.net import get_session
 
 
 def fetch_npm_ranking(n: int):
     """Download ranking of top-n npm packages with most downloads from npm, collected over a rolling 30-day-window over the last two months."""
+
+    session = get_session()
 
     # Get URL of tarball of latest version of the download-counts package.
     res = session.get("https://registry.npmjs.org/download-counts/latest")
