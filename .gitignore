@@ -9,6 +9,11 @@ wheels/
 # Virtual environments
 .venv
 
+# Local setup
+.env
+logs
+data
+
 # TEMPORARILY ignore uv.lock and pyproject.toml until proxy issue is resolved
 uv.lock
 pyproject.toml
