@@ -1,5 +1,6 @@
 from functools import cache
 
+from pyrate_limiter import Duration, Limiter, Rate
 from requests_cache import CachedSession
 from requests_ratelimiter import LimiterAdapter
 
@@ -7,8 +8,11 @@ from attestation_analyser.config import settings
 from attestation_analyser.log import log
 
 
-def _adapter(min_interval: float) -> LimiterAdapter:
-    return LimiterAdapter(per_minute=max(1, round(60 / min_interval)), burst=1)
+def _adapter(limits: list[tuple[int, int]]) -> LimiterAdapter:
+    rates = [
+        Rate(requests, interval * Duration.SECOND) for requests, interval in limits
+    ]
+    return LimiterAdapter(limiter=Limiter(rates))
 
 
 def _log_response(response, *args, **kwargs):
@@ -32,9 +36,9 @@ def get_session() -> CachedSession:
         allowable_methods=["GET", "POST"],
         expire_after=settings.cache_expiry,
     )
-    if settings.requests_user_agent:
-        session.headers.update({"User-Agent": settings.requests_user_agent})
+    if settings.request_user_agent:
+        session.headers.update({"User-Agent": settings.request_user_agent})
     session.hooks["response"].append(_log_response)
-    for host, interval in settings.request_min_interval_sec.items():
-        session.mount(f"https://{host}", _adapter(interval))
+    for host, limits in settings.request_limits.items():
+        session.mount(f"https://{host}", _adapter(limits))
     return session

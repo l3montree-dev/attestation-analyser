@@ -14,13 +14,18 @@ class Settings(BaseSettings):
     cache_path: Path = Path("data/http_cache")
     cache_expiry: timedelta = timedelta(days=7)
 
-    # Minimum seconds between requests for each registry host
-    request_min_interval_sec: dict[str, float] = {
-        "pypi.org": 1,  # https://docs.pypi.org/api/
-        "rubygems.org": 1,  # https://guides.rubygems.org/rubygems-org-rate-limits/ (min 0.1)
-        "registry.npmjs.org": 2,  # https://docs.npmjs.com/policies/crawlers (min 1)
+    # Rate limits per registry host in the form of (max. requests, per seconds) pairs.
+    # e.g. (1, 2) = one request every two seconds, (60, 60) = 60 requests per minute
+    # Note: Redundant constraints will fail (e.g. [(1, 2), (60, 60)])
+    # https://docs.pypi.org/api/
+    # https://guides.rubygems.org/rubygems-org-rate-limits/ -> (10, 1)
+    # https://docs.npmjs.com/policies/crawlers -> (1, 1)
+    request_limits: dict[str, list[tuple[int, int]]] = {
+        "pypi.org": [(2, 1), (60, 60)],
+        "rubygems.org": [(2, 1), (60, 60)],
+        "registry.npmjs.org": [(1, 2)],
     }
-    requests_user_agent: str | None = None
+    request_user_agent: str | None = None
 
 
 settings = Settings()
