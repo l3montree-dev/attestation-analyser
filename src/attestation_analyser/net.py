@@ -12,7 +12,9 @@ def _adapter(limits: list[tuple[int, int]]) -> LimiterAdapter:
     rates = [
         Rate(requests, interval * Duration.SECOND) for requests, interval in limits
     ]
-    return LimiterAdapter(limiter=Limiter(rates))
+    # per_host=False is fine because we have different LimiterAdapter instances per host
+    # anyway.
+    return LimiterAdapter(limiter=Limiter(rates), per_host=False)
 
 
 def _log_response(response, *args, **kwargs):
