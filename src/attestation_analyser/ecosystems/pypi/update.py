@@ -5,8 +5,7 @@ from datetime import UTC, datetime
 
 from packaging.utils import parse_sdist_filename, parse_wheel_filename
 from packaging.version import InvalidVersion, Version
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from attestation_analyser.ecosystems.pypi.api import (
     PyPIFile,
@@ -17,6 +16,7 @@ from attestation_analyser.ecosystems.pypi.api import (
     get_release,
 )
 from attestation_analyser.ecosystems.pypi.normalization import normalize_project_name
+from attestation_analyser.ecosystems.queries import get_tracked_package
 from attestation_analyser.errors import PackageNotFoundError
 from attestation_analyser.log import log
 from attestation_analyser.model import (
@@ -34,12 +34,7 @@ def update_package(db: Session, package_name: str):
     package_name = normalize_project_name(package_name)
     log.debug(f"Updating PyPI package '{package_name}'")
 
-    # Get package from DB if already tracked, including releases and artifacts.
-    package = db.scalars(
-        select(Package)
-        .where(Package.ecosystem == Ecosystem.pypi, Package.name == package_name)
-        .options(selectinload(Package.releases).selectinload(Release.artifacts))
-    ).one_or_none()
+    package = get_tracked_package(db, Ecosystem.pypi, package_name)
 
     # Query Index API (for files, versions, state) and JSON API (for latest version).
     try:

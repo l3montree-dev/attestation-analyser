@@ -1,14 +1,14 @@
 import json
 from datetime import UTC, datetime
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from attestation_analyser.ecosystems.npm.api import (
     NpmPackageMetadata,
     get_attestations,
     get_packages_and_latest_version,
 )
+from attestation_analyser.ecosystems.queries import get_tracked_package
 from attestation_analyser.errors import PackageNotFoundError
 from attestation_analyser.log import log
 from attestation_analyser.model import (
@@ -25,12 +25,7 @@ from attestation_analyser.util import get_host
 def update_package(db: Session, package_name: str):
     log.debug(f"Updating npm package '{package_name}'")
 
-    # Get package from DB if already tracked.
-    package = db.scalars(
-        select(Package).where(
-            Package.ecosystem == Ecosystem.npm, Package.name == package_name
-        )
-    ).one_or_none()
+    package = get_tracked_package(db, Ecosystem.npm, package_name)
 
     # Query API for up-to-data package / release data.
     try:
@@ -53,7 +48,6 @@ def update_package(db: Session, package_name: str):
     if package is None:
         package = Package(ecosystem=Ecosystem.npm, name=package_name)
         db.add(package)
-        db.flush()
         log.debug(f"Tracking new package '{package_name}'")
     else:
         log.debug(f"Already tracking package '{package_name}'")
@@ -71,14 +65,7 @@ def update_package(db: Session, package_name: str):
 def _update_releases_and_artifacts(
     db: Session, package: Package, packages_by_version: dict[str, NpmPackageMetadata]
 ):
-    releases = {
-        r.version: r
-        for r in db.scalars(
-            select(Release)
-            .where(Release.package_id == package.id)
-            .options(selectinload(Release.artifacts))
-        )
-    }
+    releases = {r.version: r for r in package.releases}
 
     # Set artifacts of releases tracked in DB but no longer served to unavailable.
     for version in releases.keys() - packages_by_version.keys():
