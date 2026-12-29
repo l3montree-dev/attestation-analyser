@@ -1,12 +1,37 @@
 import logging
 from logging.handlers import RotatingFileHandler
+from typing import cast
 
+import typer
+from rich.console import Console
 from rich.logging import RichHandler
+from rich.panel import Panel
 from rich.text import Text
 
 from attestation_analyser.config import settings
 
-log = logging.getLogger("attestation_analyser")
+console = Console()
+
+
+class TyperLogger(logging.Logger):
+    """Logger with an added error_and_exit function that uses typer.Exit after logging
+    the error message."""
+
+    def error_and_exit(self, message: str, code: int = 1, **kwargs) -> None:
+        self.error(message, **kwargs)
+        console.print(
+            Panel(
+                message,
+                title="[red]Error[/]",
+                title_align="left",
+                border_style="red",
+            ),
+        )
+        raise typer.Exit(code=code)
+
+
+logging.setLoggerClass(TyperLogger)
+log = cast(TyperLogger, logging.getLogger("attestation_analyser"))
 
 
 class MarkupRemovalFormatter(logging.Formatter):
