@@ -2,16 +2,32 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env")
 
-    log_file: Path = Path("logs/attestation_analyser.log")
+    log_directory: Path = Path("logs")
     log_file_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
-    cache_path: Path = Path("data/http_cache")
+    data_directory: Path = Path("data")
+
+    @property
+    def log_file(self) -> Path:
+        return self.log_directory / "attestation_analyser.log"
+
+    @property
+    def cache_file(self) -> Path:
+        return self.data_directory / "http_cache"
+
+    @model_validator(mode="after")
+    def create_directories(self) -> Settings:
+        self.data_directory.mkdir(parents=True, exist_ok=True)
+        self.log_directory.mkdir(parents=True, exist_ok=True)
+        return self
+
     cache_expiry: timedelta = timedelta(days=7)
 
     # Rate limits per registry host in the form of (max. requests, per seconds) pairs.

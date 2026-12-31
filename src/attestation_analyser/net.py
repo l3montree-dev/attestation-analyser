@@ -34,7 +34,7 @@ def get_session() -> CachedSession:
     retrieval.
     """
     session = CachedSession(
-        settings.cache_path,
+        settings.cache_file,
         allowable_methods=["GET", "POST"],
         expire_after=settings.cache_expiry,
     )

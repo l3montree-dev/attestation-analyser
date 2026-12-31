@@ -5,6 +5,7 @@ from typing import Annotated
 import typer
 from sqlalchemy.orm import Session
 
+from attestation_analyser.config import settings
 from attestation_analyser.db import open_db
 from attestation_analyser.ecosystems.npm import update_package as update_npm_package
 from attestation_analyser.ecosystems.pypi import update_package as update_pypi_package
@@ -41,7 +42,7 @@ def fetch_ranking(
     """Download a ranking of the top-n packages of the specified ecosystem by download
     counts."""
     if output_path is None:
-        output_path = Path(f"data/rankings/ranking-{ecosystem}.json")
+        output_path = settings.data_directory / "rankings" / f"{ecosystem}.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     ranking = fetch_ranking_for(ecosystem, n)
@@ -75,8 +76,8 @@ def update_packages(ranking: RankingOpt = None, package: PackageOpt = None):
     """Update the database with package, release, artifact, and attestation data for the
     specified packages."""
     ecosystem, pkgs = resolve_packages(ranking, package)
-
-    with open_db(Path(f"data/databases/{ecosystem}.db")) as engine:
+    db_path = settings.data_directory / "databases" / f"{ecosystem}.db"
+    with open_db(db_path) as engine:
         for package_name in pkgs:
             try:
                 with Session(engine) as s, s.begin():
